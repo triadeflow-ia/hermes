@@ -45,9 +45,9 @@ write_files:
       #!/usr/bin/env bash
       set -euo pipefail
 
-      # Ajuste aqui se a branch do repositório mudar.
+      # Ajuste aqui se quiser fixar outra branch ou outro fork.
       REPO="https://github.com/triadeflow-ia/hermes.git"
-      BRANCH="claude/execucao-configuracao-passos-oozan7"
+      BRANCH="main"
 
       echo "=== $(date -Is) · instalação do Hermes iniciada ==="
 
