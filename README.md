@@ -36,7 +36,41 @@ Tempo estimado: **20–30 min**, a maior parte esperando o download da imagem.
 
 ---
 
-## Instalação
+## Instalação automática (Hetzner e outros com cloud-init)
+
+Se você ainda vai **criar** o servidor, este é o caminho mais curto: o
+`cloud-init.yaml` faz tudo sozinho no primeiro boot — Docker, usuário `hermes`,
+containers no ar, firewall configurado.
+
+Na Hetzner Cloud Console:
+
+1. **Add Server** → Ubuntu 24.04 → tipo com 4 GB RAM ou mais (ex.: CPX21)
+2. Marque a sua **SSH key** (importante — ela é copiada para o usuário `hermes`)
+3. Abra **Cloud config** e cole o conteúdo de [`cloud-init.yaml`](cloud-init.yaml)
+4. **Create & Buy now**
+
+Acompanhe (leva ~3-5 min):
+
+```bash
+ssh root@SEU_IP 'tail -f /var/log/hermes-install.log'
+```
+
+Terminou quando o log fechar com `instalação concluída`. As instruções dos
+próximos passos, já com o seu IP preenchido, ficam em:
+
+```bash
+ssh root@SEU_IP 'cat /root/HERMES-PRONTO.txt'
+```
+
+Depois disso pule direto para o **passo 3** (túnel) e o **passo 4** (wizard) da
+seção abaixo — os passos 1 e 2 o cloud-init já fez.
+
+> Provedores sem campo de cloud-init (ou servidor já existente): siga a
+> instalação manual abaixo.
+
+---
+
+## Instalação manual
 
 ### 1 · Preparar o servidor  *(como root, uma vez só)*
 
@@ -182,6 +216,7 @@ scripts/bootstrap-server.sh etapa 1 — Docker + usuário (root)
 scripts/install.sh          etapa 2 — .env + pull + up + validação (hermes)
 scripts/tunnel.sh           túnel SSH do dashboard (sua máquina)
 docs/TROUBLESHOOTING.md     erros comuns e correções
+cloud-init.yaml             instalação automática no primeiro boot do servidor
 ```
 
 Dois diretórios no servidor, com papéis distintos:
@@ -197,6 +232,7 @@ Dois diretórios no servidor, com papéis distintos:
 O que já vem coberto:
 
 - Dashboard publicado só em `127.0.0.1` do host — inacessível pela internet
+- Gateway (`8642`) também restrito a `127.0.0.1` por padrão, via `GATEWAY_BIND`
 - Agente roda como usuário não-root
 - Nenhuma credencial neste repositório (`.env` e `SOUL.md` estão no `.gitignore`)
 - Allowlist do Telegram obrigatória no wizard
@@ -205,6 +241,13 @@ Recomendado antes de considerar isso produção:
 
 - Chave SSH e `PasswordAuthentication no` em `/etc/ssh/sshd_config`
 - `ufw` liberando só a porta 22, e `fail2ban` contra força bruta
+
+> **Cuidado com `ufw` + Docker.** O Docker insere as próprias regras de
+> iptables e passa por cima do `ufw`: uma porta publicada em `0.0.0.0` fica
+> acessível pela internet mesmo com o firewall "fechado". Por isso este
+> repositório publica tudo em `127.0.0.1`. Se algum dia precisar abrir o
+> gateway, use também a cloud firewall do provedor (na Hetzner, o Firewall do
+> Cloud Console), que age antes do host.
 - Backup automático de `~/.hermes` para outro lugar (S3, segundo VPS)
 - Travar `HERMES_TAG` numa versão testada em vez de `latest`
 

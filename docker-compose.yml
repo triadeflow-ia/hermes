@@ -18,9 +18,12 @@ services:
     stdin_open: true
     tty: true
     ports:
-      # API do gateway. Exposta na rede porque integrações externas podem
-      # precisar dela. Se você não usa nenhuma, prefixe com 127.0.0.1:
-      - "${GATEWAY_PORT:-8642}:8642"
+      # API do gateway, restrita ao localhost do host por padrão.
+      # ATENÇÃO: o Docker escreve as próprias regras de iptables e passa por
+      # cima do ufw — publicar em 0.0.0.0 expõe a porta à internet mesmo com
+      # o firewall ativo. Só mude GATEWAY_BIND se souber que precisa, e
+      # proteja a porta na cloud firewall do provedor.
+      - "${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8642}:8642"
     volumes:
       - ${HERMES_DATA:-/home/hermes/.hermes}:/opt/data
     environment:
