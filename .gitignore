@@ -1,0 +1,14 @@
+# Config local da máquina — nunca versionar
+.env
+
+# SOUL.md preenchido é pessoal; só o template (SOUL.md.example) vai pro git
+SOUL.md
+
+# Dados do agente, caso alguém rode com volume local
+.hermes/
+data/
+
+# Ruído de SO / editor
+.DS_Store
+*.swp
+*~

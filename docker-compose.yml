@@ -1,0 +1,49 @@
+# Hermes Agent · orquestração de containers
+# Dois serviços da mesma imagem: o gateway (cérebro) e o dashboard (interface).
+# Ambos compartilham o mesmo volume de dados, então enxergam a mesma config,
+# memória e SOUL.md.
+#
+# Valores vêm do .env (copie de .env.example). Rode sempre a partir desta pasta.
+
+services:
+  # ─── Gateway ────────────────────────────────────────────────────────────
+  # Processo principal: conversa com o modelo, roda as skills e atende os
+  # canais (Telegram, Slack, Discord...). É quem precisa de stdin/tty para o
+  # wizard interativo funcionar via `docker exec`.
+  hermes:
+    image: nousresearch/hermes-agent:${HERMES_TAG:-latest}
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run
+    stdin_open: true
+    tty: true
+    ports:
+      # API do gateway. Exposta na rede porque integrações externas podem
+      # precisar dela. Se você não usa nenhuma, prefixe com 127.0.0.1:
+      - "${GATEWAY_PORT:-8642}:8642"
+    volumes:
+      - ${HERMES_DATA:-/home/hermes/.hermes}:/opt/data
+    environment:
+      - HERMES_UID=${HERMES_UID:-1000}
+      - HERMES_GID=${HERMES_GID:-1000}
+
+  # ─── Dashboard ──────────────────────────────────────────────────────────
+  # Interface web (Sessions, Analytics, Models, Config, Keys...).
+  dashboard:
+    image: nousresearch/hermes-agent:${HERMES_TAG:-latest}
+    container_name: hermes-dashboard
+    restart: unless-stopped
+    # --host 0.0.0.0  => escuta em todas as interfaces DENTRO do container,
+    #                    senão o port mapping do Docker não alcança o processo.
+    # --insecure      => libera esse bind, que por padrão seria recusado.
+    # Seguro aqui porque a publicação abaixo é restrita a 127.0.0.1 do host.
+    command: dashboard --insecure --host 0.0.0.0
+    ports:
+      # O "127.0.0.1:" é a trava de segurança: o dashboard NÃO fica exposto
+      # na internet pública. De fora, só via SSH tunnel (scripts/tunnel.sh).
+      - "127.0.0.1:${DASHBOARD_PORT:-9119}:9119"
+    volumes:
+      - ${HERMES_DATA:-/home/hermes/.hermes}:/opt/data
+    environment:
+      - HERMES_UID=${HERMES_UID:-1000}
+      - HERMES_GID=${HERMES_GID:-1000}
